@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor de Moedas</title>
+<style>
+:root{--verde:#0e9f6e;--azul:#0b6bcb;--escuro:#073b4c;--fundo:#eef7f2;--card:#fff;--texto:#12303a;--muted:#5b7480;--linha:#dcebe2;--erro:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#dff3e7,#d8ecfb 60%,#eef7f2);color:var(--texto);min-height:100vh;padding:20px 16px 40px}
+.wrap{max-width:760px;margin:0 auto}
+header{text-align:center;margin:12px 0 20px}
+.selo{display:inline-block;background:var(--escuro);color:#bff0d6;font-size:12px;letter-spacing:.14em;font-weight:700;padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(32px,9vw,50px);line-height:1.05;margin:12px 0 6px;color:var(--escuro)}
+h1 span{background:linear-gradient(90deg,var(--verde),var(--azul));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:16px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:22px;padding:22px;box-shadow:0 10px 28px rgba(7,59,76,.08);margin-bottom:14px}
+input,select,textarea{width:100%;font-size:16px;padding:13px 14px;border:2px solid var(--linha);border-radius:14px;background:#fff;color:var(--texto);outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--verde)}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;color:var(--escuro)}
+button{font-size:16px;font-weight:700;border:0;border-radius:14px;padding:13px 18px;background:linear-gradient(90deg,var(--verde),var(--azul));color:#fff;cursor:pointer;font-family:inherit}
+button:active{transform:scale(.98)}
+button.sec{background:#fff;color:var(--escuro);border:1px solid var(--linha)}
+button.perigo{background:#fff;color:var(--erro);border:1px solid #f0c4c0}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.linha>*{flex:1}
+.grade{display:grid;gap:12px}
+@media(min-width:640px){.grade2{grid-template-columns:repeat(2,1fr)}.grade3{grid-template-columns:repeat(3,1fr)}}
+.mini{background:var(--fundo);border-radius:16px;padding:14px}
+.mini b{display:block;font-size:22px;color:var(--escuro)}
+.mini span{font-size:13px;color:var(--muted)}
+.aviso{background:#fff8e1;border:1px solid #f0dfa8;color:#6b5510;border-radius:16px;padding:14px;margin-bottom:14px;font-size:14px}
+.erro{color:var(--erro);font-weight:600;margin-top:10px}
+.ok{color:var(--verde);font-weight:700;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+.barra{height:10px;background:var(--linha);border-radius:999px;overflow:hidden}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--verde),var(--azul));transition:width .3s}
+.chip{display:inline-block;background:var(--fundo);border:1px solid var(--linha);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><span class="selo">FINANÇAS</span><h1>Conversor de <span>Moedas</span></h1><p class="sub">Converta entre dez moedas com taxa de referência atualizada.</p></header>
+
+<div class="card">
+<label for="valor">Valor</label>
+<input id="valor" type="number" inputmode="decimal" min="0" step="any" value="100">
+<div class="linha">
+<div><label for="de">De</label><select id="de"></select></div>
+<button id="trocar" class="sec" style="flex:0 0 56px;margin-top:32px" aria-label="Trocar moedas">⇄</button>
+<div><label for="para">Para</label><select id="para"></select></div>
+</div>
+<button id="converter" style="width:100%;margin-top:18px">Converter</button>
+<p id="resultado" style="font-size:30px;font-weight:800;color:var(--escuro);text-align:center;margin-top:20px"></p>
+<p id="taxa" style="text-align:center;color:var(--muted)"></p>
+<p id="fonte" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px"></p>
+</div>
+<div class="card">
+<h2 style="color:var(--escuro);font-size:18px;margin-bottom:10px">Conversões rápidas</h2>
+<div id="rapidas"></div>
+</div>
+
+<footer>Projeto de estudo de front-end.</footer>
+</div>
+<script>
+"use strict";
+
+const MOEDAS={BRL:"Real brasileiro",USD:"Dólar americano",EUR:"Euro",GBP:"Libra esterlina",ARS:"Peso argentino",JPY:"Iene japonês",CAD:"Dólar canadense",AUD:"Dólar australiano",CHF:"Franco suíço",CNY:"Yuan chinês"};
+const FIXAS={USD:1,BRL:5.4,EUR:0.92,GBP:0.79,ARS:1050,JPY:155,CAD:1.38,AUD:1.52,CHF:0.88,CNY:7.25};
+const $=id=>document.getElementById(id);
+function preencher(sel,valor){Object.keys(MOEDAS).forEach(function(c){const o=document.createElement("option");o.value=c;o.textContent=c+" — "+MOEDAS[c];sel.appendChild(o);});sel.value=valor;}
+preencher($("de"),"BRL");preencher($("para"),"USD");
+function formatar(v,c){try{return new Intl.NumberFormat("pt-BR",{style:"currency",currency:c}).format(v);}catch(e){return v.toFixed(2)+" "+c;}}
+function mostrar(valor,de,para,taxa,fonte){
+ $("resultado").textContent=formatar(valor*taxa,para);
+ $("taxa").textContent="1 "+de+" = "+taxa.toLocaleString("pt-BR",{maximumFractionDigits:6})+" "+para;
+ $("fonte").textContent=fonte;
+}
+async function converter(){
+ const valor=parseFloat($("valor").value),de=$("de").value,para=$("para").value;
+ if(!(valor>=0)){$("resultado").textContent="Digite um valor válido.";$("taxa").textContent="";$("fonte").textContent="";return;}
+ if(de===para){mostrar(valor,de,para,1,"Mesma moeda, sem conversão.");return;}
+ $("resultado").textContent="Buscando a taxa...";$("taxa").textContent="";$("fonte").textContent="";
+ try{
+  const r=await fetch("https://api.frankfurter.app/latest?from="+de+"&to="+para);
+  if(!r.ok)throw new Error("api");
+  const dados=await r.json();
+  const taxa=dados.rates&&dados.rates[para];
+  if(!taxa)throw new Error("api");
+  mostrar(valor,de,para,taxa,"Taxa de referência do Banco Central Europeu via Frankfurter, data "+dados.date+".");
+ }catch(e){
+  mostrar(valor,de,para,FIXAS[para]/FIXAS[de],"Sem conexão com a API agora: usando taxas fixas de demonstração, apenas para estudo.");
+ }
+}
+$("converter").addEventListener("click",converter);
+$("trocar").addEventListener("click",function(){const a=$("de").value;$("de").value=$("para").value;$("para").value=a;converter();});
+["valor","de","para"].forEach(function(id){$(id).addEventListener("change",converter);});
+const caixa=$("rapidas");
+[["BRL","USD"],["BRL","EUR"],["USD","BRL"],["EUR","BRL"]].forEach(function(par){
+ const b=document.createElement("button");b.className="sec";b.style.margin="4px";b.textContent=par[0]+" → "+par[1];
+ b.addEventListener("click",function(){$("de").value=par[0];$("para").value=par[1];converter();});
+ caixa.appendChild(b);
+});
+converter();
+
+</script>
+</body>
+</html>
